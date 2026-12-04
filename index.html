@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cek Data Pemilihan - PILKADES Desa Kedawung 2027</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold-primary: #eab308;
+            --gold-bright: #fde047;
+            --wood-dark: #1c130d;
+            --wood-mid: #2d1e14;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #120c08;
+            color: #f8fafc;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-nusantara {
+            font-family: 'Cinzel', serif;
+        }
+
+        .batik-overlay {
+            background-image: radial-gradient(rgba(234, 179, 8, 0.11) 1px, transparent 1px),
+                              radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 28px 28px;
+            background-position: 0 0, 14px 14px;
+        }
+
+        .glass-card {
+            background: rgba(24, 16, 11, 0.72);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(234, 179, 8, 0.35);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+
+        .admin-glass-card {
+            background: rgba(18, 13, 10, 0.76);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(234, 179, 8, 0.25);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+        }
+
+        .glass-menu {
+            background: rgba(16, 11, 8, 0.48);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .logo-ring {
+            box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.45), 0 0 0 7px rgba(28, 19, 13, 0.7), 0 12px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Mencegah auto-zoom input pada iOS/mobile */
+        input, select, textarea, button {
+            font-size: 16px;
+        }
+        @media (min-width: 768px) {
+            input, select, textarea, button {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body class="relative selection:bg-amber-500/30 selection:text-amber-200">
+
+    <!-- Latar Belakang Panorama Nusantara Dinamis -->
+    <div id="bgLayer" class="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat transition-all duration-700"
+         style="background-image: linear-gradient(to bottom, rgba(15, 10, 7, 0.62), rgba(15, 10, 7, 0.78)), url('volcano-sunset.jpg');">
+    </div>
+    <div class="fixed inset-0 z-0 batik-overlay pointer-events-none"></div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-[999] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+    <!-- ========================================================= -->
+    <!-- HALAMAN PUBLIK: VERIFIKASI DATA DPS                        -->
+    <!-- ========================================================= -->
+    <div id="publicView" class="relative z-10 min-h-screen flex flex-col justify-between">
+        <!-- Header Publik Transparan -->
+        <header class="w-full px-4 sm:px-8 py-4">
+            <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+                <!-- Tombol Login Admin Tersamar -->
+                <button type="button" onclick="openLoginModal()" title="Akses Panitia"
+                        class="glass-menu px-4 py-2.5 rounded-full flex items-center gap-3 text-left hover:border-amber-400/60 transition cursor-pointer">
+                    <img id="headerLogoImg" src="" alt="Logo" class="hidden w-7 h-7 rounded-full object-cover border border-amber-400/70">
+                    <span id="headerLogoFallback" class="w-7 h-7 rounded-full bg-amber-500/20 border border-amber-400/60 flex items-center justify-center text-amber-300 text-xs font-bold">DK</span>
+                    <span class="font-nusantara text-xs sm:text-sm font-bold tracking-wider text-amber-100 uppercase">
+                        DESA KEDAWUNG - PEMILIHAN KEPALA DESA
+                    </span>
+                </button>
+
+                <span id="dbStatusBadge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    Supabase Connected
+                </span>
+            </div>
+        </header>
+
+        <!-- Konten Pencarian Utama -->
+        <main class="flex-1 flex items-center justify-center px-4 py-6">
+            <div class="glass-card w-full max-w-xl rounded-3xl p-6 sm:p-8 text-center">
+                <!-- Bingkai Logo Proporsional -->
+                <div class="mx-auto mb-5 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-amber-950/80 border-2 border-amber-400/80 logo-ring flex items-center justify-center overflow-hidden">
+                    <img id="publicMainLogo" src="" alt="Logo Pemilihan" class="hidden w-full h-full object-cover">
+                    <div id="publicDefaultLogo" class="flex flex-col items-center justify-center text-amber-300 px-2">
+                        <span class="font-nusantara text-xl sm:text-2xl font-extrabold tracking-widest">2027</span>
+                        <span class="text-[10px] uppercase tracking-widest text-amber-200/80 mt-0.5">Kedawung</span>
+                    </div>
+                </div>
+
+                <p class="text-xs uppercase tracking-[0.22em] text-amber-300/90 font-semibold mb-1">
+                    Sistem Informasi Daftar Pemilih Sementara
+                </p>
+                <h1 id="publicTitleText" class="font-nusantara text-xl sm:text-2xl font-bold text-white tracking-wide mb-2">
+                    PEMILIHAN KEPALA DESA KEDAWUNG 2027
+                </h1>
+                <p class="text-xs sm:text-sm text-stone-300 mb-6">
+                    Masukkan nama lengkap (dan tanggal lahir format <span class="text-amber-300 font-semibold">dd/mm/yyyy</span> bila diperlukan) untuk memeriksa status terdaftar di DPS.
+                </p>
+
+                <form id="publicSearchForm" onsubmit="handlePublicSearch(event)" class="space-y-4 text-left">
+                    <div>
+                        <label for="searchNama" class="block text-xs font-semibold uppercase tracking-wider text-amber-200 mb-1.5">
+                            Nama Lengkap Pemilih
+                        </label>
+                        <input type="text" id="searchNama" required autocomplete="off"
+                               placeholder="Contoh: Ahmad Fauzi"
+                               class="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-black/45 border border-amber-500/35 text-white placeholder-stone-400 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/25">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200 mb-1.5">
+                            Tanggal Lahir <span class="text-stone-400 font-normal normal-case">(dd/mm/yyyy - opsional)</span>
+                        </label>
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <select id="searchDay" aria-label="Tanggal"
+                                    class="min-h-[46px] px-3 py-2 rounded-xl bg-black/45 border border-amber-500/35 text-white focus:outline-none focus:border-amber-400">
+                                <option value="">dd</option>
+                            </select>
+                            <select id="searchMonth" aria-label="Bulan"
+                                    class="min-h-[46px] px-3 py-2 rounded-xl bg-black/45 border border-amber-500/35 text-white focus:outline-none focus:border-amber-400">
+                                <option value="">mm</option>
+                            </select>
+                            <select id="searchYear" aria-label="Tahun"
+                                    class="min-h-[46px] px-3 py-2 rounded-xl bg-black/45 border border-amber-500/35 text-white focus:outline-none focus:border-amber-400">
+                                <option value="">yyyy</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="searchSubmitBtn"
+                            class="w-full min-h-[48px] mt-2 py-3 px-6 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 text-stone-950 font-bold tracking-wide shadow-lg hover:brightness-110 active:scale-[0.99] transition cursor-pointer">
+                        Cek Status DPS
+                    </button>
+                </form>
+            </div>
+        </main>
+
+        <!-- Footer & Background Switcher -->
+        <footer class="w-full px-4 sm:px-8 py-4">
+            <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="glass-menu px-3 py-1.5 rounded-full flex items-center gap-1.5 text-xs">
+                    <span class="text-stone-300 pl-1 pr-1 hidden sm:inline">Latar:</span>
+                    <button type="button" onclick="setBackgroundTheme('bromo')" id="bgBtn-bromo"
+                            class="px-2.5 py-1 rounded-full bg-amber-500/30 text-amber-200 font-medium hover:bg-amber-500/40 transition cursor-pointer">
+                        Bromo
+                    </button>
+                    <button type="button" onclick="setBackgroundTheme('bali')" id="bgBtn-bali"
+                            class="px-2.5 py-1 rounded-full text-stone-300 font-medium hover:bg-white/10 transition cursor-pointer">
+                        Pura Bali
+                    </button>
+                    <button type="button" onclick="setBackgroundTheme('rajaampat')" id="bgBtn-rajaampat"
+                            class="px-2.5 py-1 rounded-full text-stone-300 font-medium hover:bg-white/10 transition cursor-pointer">
+                        Raja Ampat
+                    </button>
+                </div>
+
+                <p class="text-xs text-stone-300/90 text-center">
+                    &copy; 2027 Panitia Pemilihan Kepala Desa Kedawung. Seluruh hak cipta dilindungi.
+                </p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- DASHBOARD ADMIN: SIDEBAR SAMPING KIRI TRANSPARAN          -->
+    <!-- ========================================================= -->
+    <div id="adminDashboard" class="hidden relative z-10 min-h-screen flex flex-col md:flex-row">
+        <!-- Topbar Mobile Admin -->
+        <div class="md:hidden flex items-center justify-between px-4 py-3 glass-menu sticky top-0 z-30">
+            <div class="flex items-center gap-2.5">
+                <button type="button" onclick="toggleMobileSidebar()"
+                        class="min-w-[42px] min-h-[42px] rounded-xl bg-white/10 border border-amber-400/30 flex items-center justify-center text-amber-300 cursor-pointer">
+                    &#9776;
+                </button>
+                <span class="font-nusantara text-sm font-bold text-amber-200">ADMIN PILKADES</span>
+            </div>
+            <button type="button" onclick="logoutAdmin()"
+                    class="px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs font-semibold cursor-pointer">
+                Keluar
+            </button>
+        </div>
+
+        <!-- Overlay Sidebar Mobile -->
+        <div id="sidebarBackdrop" onclick="toggleMobileSidebar()"
+             class="hidden fixed inset-0 bg-black/60 z-30 md:hidden"></div>
+
+        <!-- Sidebar Navigasi Kiri Transparan -->
+        <aside id="adminSidebar"
+               class="fixed md:sticky top-0 left-0 z-40 h-screen w-64 -translate-x-full md:translate-x-0 transition-transform duration-300 glass-menu border-r border-amber-400/25 flex flex-col justify-between p-4">
+            <div class="space-y-6">
+                <div class="flex items-center justify-between border-b border-white/10 pb-4">
+                    <div>
+                        <p class="text-[10px] uppercase tracking-widest text-amber-300/80">Panel Panitia</p>
+                        <h2 class="font-nusantara text-base font-bold text-white">DESA KEDAWUNG</h2>
+                    </div>
+                    <button type="button" onclick="toggleMobileSidebar()" class="md:hidden text-stone-300 hover:text-white px-2 py-1">
+                        &times;
+                    </button>
+                </div>
+
+                <nav class="space-y-1.5">
+                    <button type="button" onclick="switchAdminTab('dps')" id="nav-dps"
+                            class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-amber-500/25 text-amber-200 border border-amber-400/40 transition cursor-pointer">
+                        <span>Data DPS</span>
+                    </button>
+                    <button type="button" onclick="switchAdminTab('excel')" id="nav-excel"
+                            class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-stone-300 hover:bg-white/10 transition cursor-pointer">
+                        <span>Import & Export Excel</span>
+                    </button>
+                    <button type="button" onclick="switchAdminTab('pengaturan')" id="nav-pengaturan"
+                            class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-stone-300 hover:bg-white/10 transition cursor-pointer">
+                        <span>Pengaturan & Logo</span>
+                    </button>
+                </nav>
+            </div>
+
+            <div class="space-y-2 border-t border-white/10 pt-4">
+                <button type="button" onclick="showPublicView()"
+                        class="w-full py-2.5 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-amber-200 transition cursor-pointer">
+                    Lihat Halaman Publik
+                </button>
+                <button type="button" onclick="logoutAdmin()"
+                        class="w-full py-2.5 px-3.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-xs font-semibold text-rose-200 transition cursor-pointer">
+                    Keluar dari Admin
+                </button>
+            </div>
+        </aside>
+
+        <!-- Area Konten Utama Admin -->
+        <main class="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <!-- Ringkasan Statistik -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="admin-glass-card rounded-2xl p-4">
+                    <p class="text-xs text-stone-300 uppercase tracking-wider">Total Pemilih (DPS)</p>
+                    <p id="statTotalPemilih" class="text-2xl sm:text-3xl font-bold text-amber-300 mt-1">0</p>
+                </div>
+                <div class="admin-glass-card rounded-2xl p-4">
+                    <p class="text-xs text-stone-300 uppercase tracking-wider">Laki-laki (L) / Perempuan (P)</p>
+                    <p id="statGender" class="text-lg sm:text-xl font-bold text-white mt-2">0 L / 0 P</p>
+                </div>
+                <div class="admin-glass-card rounded-2xl p-4">
+                    <p class="text-xs text-stone-300 uppercase tracking-wider">Status Database</p>
+                    <p id="statDbInfo" class="text-sm font-semibold text-emerald-300 mt-2">Supabase Terhubung</p>
+                </div>
+            </div>
+
+            <!-- TAB 1: DATA DPS -->
+            <section id="tab-dps" class="admin-glass-card rounded-2xl p-4 sm:p-6 space-y-4">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                    <div>
+                        <h2 class="font-nusantara text-lg sm:text-xl font-bold text-amber-200">Daftar Pemilih Sementara (DPS)</h2>
+                        <p class="text-xs text-stone-300">Kelola data pemilih yang tersinkronisasi langsung ke database Supabase.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="openPemilihModal()"
+                                class="min-h-[42px] px-4 py-2 rounded-xl bg-amber-500 text-stone-950 font-bold text-xs sm:text-sm hover:bg-amber-400 transition cursor-pointer">
+                            + Tambah Pemilih
+                        </button>
+                        <button type="button" onclick="clearAllPemilihData()"
+                                class="min-h-[42px] px-4 py-2 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-white font-semibold text-xs sm:text-sm transition cursor-pointer">
+                            Hapus Semua Data
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filter & Show Entries -->
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+                    <div class="flex items-center gap-2 text-xs sm:text-sm text-stone-300">
+                        <span>Tampilkan</span>
+                        <select id="entriesPerPage" onchange="changeEntriesPerPage(this.value)"
+                                class="px-3 py-1.5 rounded-lg bg-black/50 border border-amber-500/30 text-white">
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                        <span>data</span>
+                    </div>
+
+                    <input type="text" id="adminTableSearch" onkeyup="filterAdminPemilihTable()"
+                           placeholder="Cari nama, NIK, KK, atau RT/RW..."
+                           class="w-full sm:w-72 px-3.5 py-2 rounded-xl bg-black/45 border border-amber-500/30 text-white placeholder-stone-400 text-sm focus:outline-none focus:border-amber-400">
+                </div>
+
+                <!-- Tabel Responsif -->
+                <div class="overflow-x-auto rounded-xl border border-white/10">
+                    <table class="w-full text-left border-collapse min-w-[760px]">
+                        <thead>
+                            <tr class="bg-black/55 text-amber-200 text-xs uppercase tracking-wider border-b border-white/10">
+                                <th class="py-3 px-3">No</th>
+                                <th class="py-3 px-3">Nama Pemilih</th>
+                                <th class="py-3 px-3">No. KK</th>
+                                <th class="py-3 px-3">NIK</th>
+                                <th class="py-3 px-3">Tgl Lahir</th>
+                                <th class="py-3 px-3">JK</th>
+                                <th class="py-3 px-3">Alamat Lengkap (RT/RW)</th>
+                                <th class="py-3 px-3 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminPemilihTableBody" class="divide-y divide-white/10 text-sm text-stone-200">
+                            <tr>
+                                <td colspan="8" class="py-8 text-center text-stone-400">Memuat data dari Supabase...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Paginasi -->
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 text-xs sm:text-sm text-stone-300">
+                    <div id="paginationInfo">Menampilkan 0 data</div>
+                    <div id="paginationControls" class="flex flex-wrap items-center gap-1.5"></div>
+                </div>
+            </section>
+
+            <!-- TAB 2: IMPORT & EXPORT EXCEL -->
+            <section id="tab-excel" class="hidden admin-glass-card rounded-2xl p-4 sm:p-6 space-y-5">
+                <div>
+                    <h2 class="font-nusantara text-lg sm:text-xl font-bold text-amber-200">Import & Export Data Excel (.xlsx)</h2>
+                    <p class="text-xs sm:text-sm text-stone-300 mt-1">
+                        Format kolom: <span class="text-amber-300 font-medium">Nama Pemilih</span>, <span class="text-amber-300 font-medium">No KK</span>, <span class="text-amber-300 font-medium">NIK</span>, <span class="text-amber-300 font-medium">Tanggal Lahir</span> (<span class="underline">dd/mm/yyyy</span>), <span class="text-amber-300 font-medium">Jenis Kelamin</span> (L/P), <span class="text-amber-300 font-medium">Alamat Lengkap</span> (sertakan RT/RW).
+                    </p>
+                </div>
+
+                <label for="excelFileInput"
+                       class="block border-2 border-dashed border-amber-400/45 hover:border-amber-400 rounded-2xl p-6 sm:p-8 text-center bg-black/30 hover:bg-black/40 transition cursor-pointer">
+                    <p class="text-sm sm:text-base font-semibold text-amber-200">Klik untuk memilih atau seret file Excel (.xlsx / .xls / .csv)</p>
+                    <p class="text-xs text-stone-400 mt-1">Data akan langsung diunggah ke tabel <code class="text-amber-300">pemilihs</code> di Supabase.</p>
+                    <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" onchange="handleExcelFileUpload(event)" class="hidden">
+                </label>
+
+                <div class="flex flex-wrap gap-3">
+                    <button type="button" onclick="downloadSampleExcel()"
+                            class="min-h-[42px] px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-amber-400/35 text-amber-200 text-xs sm:text-sm font-semibold transition cursor-pointer">
+                        Unduh Template Excel (.xlsx)
+                    </button>
+                    <button type="button" onclick="exportDPSToExcel()"
+                            class="min-h-[42px] px-4 py-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+                        Export DPS ke Excel (.xlsx)
+                    </button>
+                    <button type="button" onclick="clearAllPemilihData()"
+                            class="min-h-[42px] px-4 py-2 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+                        Hapus Semua Data DPS
+                    </button>
+                </div>
+            </section>
+
+            <!-- TAB 3: PENGATURAN & LOGO -->
+            <section id="tab-pengaturan" class="hidden admin-glass-card rounded-2xl p-4 sm:p-6 space-y-5 max-w-2xl">
+                <div>
+                    <h2 class="font-nusantara text-lg sm:text-xl font-bold text-amber-200">Pengaturan Pemilihan & Logo</h2>
+                    <p class="text-xs sm:text-sm text-stone-300">Tersimpan di tabel <code class="text-amber-300">pengaturan</code> Supabase.</p>
+                </div>
+
+                <form onsubmit="savePengaturan(event)" class="space-y-4">
+                    <div>
+                        <label for="cfgJudul" class="block text-xs font-semibold uppercase tracking-wider text-amber-200 mb-1.5">
+                            Judul Kegiatan Pemilihan
+                        </label>
+                        <input type="text" id="cfgJudul" required
+                               class="w-full min-h-[44px] px-4 py-2 rounded-xl bg-black/45 border border-amber-500/35 text-white focus:outline-none focus:border-amber-400">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200 mb-1.5">
+                            Upload Logo Panitia / Desa
+                        </label>
+                        <div class="flex flex-wrap items-center gap-4">
+                            <div class="w-20 h-20 rounded-full bg-black/50 border border-amber-400/50 flex items-center justify-center overflow-hidden">
+                                <img id="cfgLogoPreview" src="" alt="Preview Logo" class="hidden w-full h-full object-cover">
+                                <span id="cfgLogoPlaceholder" class="text-xs text-stone-400">No Logo</span>
+                            </div>
+                            <div class="space-y-2">
+                                <input type="file" id="logoFileInput" accept="image/*" onchange="handleLogoUpload(event)"
+                                       class="block text-xs text-stone-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-amber-500 file:text-stone-950 hover:file:bg-amber-400 cursor-pointer">
+                                <button type="button" onclick="removeCustomLogo()"
+                                        class="text-xs text-rose-300 hover:underline cursor-pointer">
+                                    Hapus Logo Kustom
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit"
+                            class="min-h-[44px] px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-stone-950 font-bold text-sm hover:brightness-110 transition cursor-pointer">
+                        Simpan Pengaturan
+                    </button>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL LOGIN ADMIN                                         -->
+    <!-- ========================================================= -->
+    <div id="loginModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm items-center justify-center p-4">
+        <div class="glass-card w-full max-w-md rounded-2xl p-6 relative">
+            <button type="button" onclick="closeLoginModal()"
+                    class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-stone-200 flex items-center justify-center cursor-pointer">
+                &times;
+            </button>
+            <h3 class="font-nusantara text-lg font-bold text-amber-200 mb-1">Login Panitia Admin</h3>
+            <p class="text-xs text-stone-300 mb-4">Masuk untuk mengelola DPS, import Excel, dan pengaturan.</p>
+
+            <div id="loginErrorMsg" class="hidden mb-3 p-3 rounded-xl bg-rose-500/20 border border-rose-400/40 text-xs text-rose-200">
+                Username atau password tidak sesuai.
+            </div>
+
+            <form onsubmit="handleLoginSubmit(event)" class="space-y-3.5">
+                <div>
+                    <label for="loginUser" class="block text-xs font-semibold text-amber-200 mb-1">Username</label>
+                    <input type="text" id="loginUser" required
+                           class="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-black/50 border border-amber-500/35 text-white focus:outline-none focus:border-amber-400">
+                </div>
+                <div>
+                    <label for="loginPass" class="block text-xs font-semibold text-amber-200 mb-1">Password</label>
+                    <input type="password" id="loginPass" required
+                           class="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-black/50 border border-amber-500/35 text-white focus:outline-none focus:border-amber-400">
+                </div>
+                <button type="submit"
+                        class="w-full min-h-[44px] py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-sm transition cursor-pointer">
+                    Masuk Dashboard
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL TAMBAH / EDIT PEMILIH                               -->
+    <!-- ========================================================= -->
+    <div id="pemilihModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm items-center justify-center p-4">
+        <div class="glass-card w-full max-w-lg rounded-2xl p-5 sm:p-6 max-h-[90vh] overflow-y-auto relative">
+            <button type="button" onclick="closePemilihModal()"
+                    class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-stone-200 flex items-center justify-center cursor-pointer">
+                &times;
+            </button>
+            <h3 id="pemilihModalTitle" class="font-nusantara text-lg font-bold text-amber-200 mb-4">Tambah Data Pemilih</h3>
+
+            <form onsubmit="savePemilihData(event)" class="space-y-3.5">
+                <input type="hidden" id="pmhId">
+
+                <div>
+                    <label for="pmhNama" class="block text-xs font-semibold text-amber-200 mb-1">Nama Lengkap *</label>
+                    <input type="text" id="pmhNama" required
+                           class="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-black/50 border border-amber-500/35 text-white">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="pmhKK" class="block text-xs font-semibold text-amber-200 mb-1">Nomor KK</label>
+                        <input type="text" id="pmhKK" maxlength="16" placeholder="16 digit KK"
+                               class="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-black/50 border border-amber-500/35 text-white">
+                    </div>
+                    <div>
+                        <label for="pmhNIK" class="block text-xs font-semibold text-amber-200 mb-1">NIK</label>
+                        <input type="text" id="pmhNIK" maxlength="16" placeholder="16 digit NIK"
+                               class="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-black/50 border border-amber-500/35 text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="pmhTglLahir" class="block text-xs font-semibold text-amber-200 mb-1">Tanggal Lahir (dd/mm/yyyy)</label>
+                        <input type="text" id="pmhTglLahir" placeholder="17/08/1985"
+                               class="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-black/50 border border-amber-500/35 text-white">
+                    </div>
+                    <div>
+                        <label for="pmhJK" class="block text-xs font-semibold text-amber-200 mb-1">Jenis Kelamin</label>
+                        <select id="pmhJK"
+                                class="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-black/50 border border-amber-500/35 text-white">
+                            <option value="L">Laki-laki (L)</option>
+                            <option value="P">Perempuan (P)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="pmhAlamat" class="block text-xs font-semibold text-amber-200 mb-1">Alamat Lengkap (RT / RW / Dusun)</label>
+                    <textarea id="pmhAlamat" rows="2" placeholder="Contoh: RT 02 / RW 01 Dusun Krajan, Desa Kedawung"
+                              class="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-amber-500/35 text-white"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closePemilihModal()"
+                            class="min-h-[42px] px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-stone-200 text-sm font-semibold cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit"
+                            class="min-h-[42px] px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-sm font-bold cursor-pointer">
+                        Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL POP-UP HASIL VERIFIKASI PUBLIK                      -->
+    <!-- ========================================================= -->
+    <div id="searchResultModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm items-center justify-center p-4">
+        <div class="glass-card w-full max-w-xl rounded-3xl p-5 sm:p-7 max-h-[88vh] flex flex-col justify-between relative">
+            <div class="overflow-y-auto pr-1">
+                <div class="flex items-center justify-between gap-2 pb-4 border-b border-white/15">
+                    <h3 class="font-nusantara text-lg sm:text-xl font-bold text-amber-200">Hasil Verifikasi DPS</h3>
+                    <button type="button" onclick="closeSearchResultModal()"
+                            class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-stone-200 flex items-center justify-center cursor-pointer">
+                        &times;
+                    </button>
+                </div>
+                <div id="searchResultContent" class="py-4 space-y-3"></div>
+            </div>
+
+            <div class="pt-4 border-t border-white/15">
+                <button type="button" onclick="closeSearchResultModal()"
+                        class="w-full min-h-[46px] py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-sm transition cursor-pointer">
+                    Tutup Informasi
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- LOGIKA APLIKASI & KONEKSI SUPABASE                        -->
+    <!-- ========================================================= -->
+    <script>
+        // GANTI DENGAN PROJECT URL & ANON KEY SUPABASE ANDA
+        const SUPABASE_URL = "https://lqnopcxiycegnljkekor.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_-An-ZclVfkUR3570nz9CQQ_oZE_IoAf";
+
+        const supabaseClient = (window.supabase && SUPABASE_URL.startsWith("http"))
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+            : null;
+
+        const BG_THEMES = {
+            bromo: "linear-gradient(to bottom, rgba(15, 10, 7, 0.62), rgba(15, 10, 7, 0.78)), url('volcano-sunset.jpg')",
+            bali: "linear-gradient(to bottom, rgba(15, 10, 7, 0.62), rgba(15, 10, 7, 0.78)), url('bali-pagoda-sunrise-indonesia.jpg')",
+            rajaampat: "linear-gradient(to bottom, rgba(15, 10, 7, 0.62), rgba(15, 10, 7, 0.78)), url('landscape-wajag-island-surrounded-by-sea-cloudy-sky-indonesia.jpg')"
+        };
+
+        let dataPemilih = [];
+        let filteredPemilih = [];
+        let currentPage = 1;
+        let entriesPerPage = 10;
+        let currentLogoBase64 = "";
+        let currentJudul = "PEMILIHAN KEPALA DESA KEDAWUNG 2027";
+
+        function ensureSupabaseReady() {
+            if (!supabaseClient) {
+                window.showToast(
+                    "Konfigurasi Supabase Belum Diisi",
+                    "Isi SUPABASE_URL dan SUPABASE_ANON_KEY di bagian <script> terlebih dahulu.",
+                    "error"
+                );
+                return false;
+            }
+            return true;
+        }
+
+        window.showToast = function(title, message, type = "success") {
+            const container = document.getElementById("toastContainer");
+            if (!container) return;
+
+            const toast = document.createElement("div");
+            const borderClass = type === "error" ? "border-rose-400/60" : "border-amber-400/60";
+            const badgeClass = type === "error" ? "text-rose-300" : "text-emerald-300";
+
+            toast.className = `glass-card border ${borderClass} rounded-2xl p-4 shadow-2xl pointer-events-auto transition-all duration-300`;
+            toast.innerHTML = `
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider ${badgeClass}">${title}</p>
+                        <p class="text-xs sm:text-sm text-stone-100 mt-0.5">${message}</p>
+                    </div>
+                    <button type="button" onclick="this.parentElement.parentElement.remove()" class="text-stone-400 hover:text-white text-sm px-1 cursor-pointer">&times;</button>
+                </div>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                if (toast && toast.parentElement) {
+                    toast.style.opacity = "0";
+                    setTimeout(() => toast.remove(), 300);
+                }
+            }, 3500);
+        };
+
+        // Modals & View Navigation
+        window.openLoginModal = function() {
+            const modal = document.getElementById("loginModal");
+            document.getElementById("loginErrorMsg").classList.add("hidden");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            setTimeout(() => document.getElementById("loginUser")?.focus(), 80);
+        };
+
+        window.closeLoginModal = function() {
+            const modal = document.getElementById("loginModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        };
+
+        window.handleLoginSubmit = function(e) {
+            e.preventDefault();
+            const u = document.getElementById("loginUser").value.trim();
+            const p = document.getElementById("loginPass").value;
+            if (u === "admin" && p === "kedawung2027") {
+                window.closeLoginModal();
+                window.showAdminDashboard();
+                window.showToast("Login Berhasil", "Selamat datang di Panel Panitia PILKADES Desa Kedawung.");
+            } else {
+                document.getElementById("loginErrorMsg").classList.remove("hidden");
+            }
+        };
+
+        window.logoutAdmin = function() {
+            window.showPublicView();
+            window.showToast("Keluar Admin", "Sesi panitia telah diakhiri.");
+        };
+
+        window.showAdminDashboard = async function() {
+            document.getElementById("publicView").classList.add("hidden");
+            document.getElementById("adminDashboard").classList.remove("hidden");
+            await loadPemilihFromSupabase();
+            renderAdminPemilihTable();
+        };
+
+        window.showPublicView = function() {
+            document.getElementById("adminDashboard").classList.add("hidden");
+            document.getElementById("publicView").classList.remove("hidden");
+            applyBrandingToUI();
+        };
+
+        window.toggleMobileSidebar = function() {
+            const sidebar = document.getElementById("adminSidebar");
+            const backdrop = document.getElementById("sidebarBackdrop");
+            sidebar.classList.toggle("-translate-x-full");
+            backdrop.classList.toggle("hidden");
+        };
+
+        window.switchAdminTab = function(tabName) {
+            ["dps", "excel", "pengaturan"].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tabName);
+                const btn = document.getElementById(`nav-${t}`);
+                if (t === tabName) {
+                    btn.className = "admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-amber-500/25 text-amber-200 border border-amber-400/40 transition cursor-pointer";
+                } else {
+                    btn.className = "admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-stone-300 hover:bg-white/10 transition cursor-pointer";
+                }
+            });
+
+            if (window.innerWidth < 768) {
+                const sidebar = document.getElementById("adminSidebar");
+                if (!sidebar.classList.contains("-translate-x-full")) {
+                    window.toggleMobileSidebar();
+                }
+            }
+        };
+
+        window.setBackgroundTheme = async function(themeKey) {
+            const bgLayer = document.getElementById("bgLayer");
+            if (BG_THEMES[themeKey]) {
+                bgLayer.style.backgroundImage = BG_THEMES[themeKey];
+                localStorage.setItem("pilkades_bg_theme", themeKey);
+            }
+            ["bromo", "bali", "rajaampat"].forEach(k => {
+                const b = document.getElementById(`bgBtn-${k}`);
+                if (!b) return;
+                b.className = (k === themeKey)
+                    ? "px-2.5 py-1 rounded-full bg-amber-500/35 text-amber-200 font-semibold transition cursor-pointer"
+                    : "px-2.5 py-1 rounded-full text-stone-300 font-medium hover:bg-white/10 transition cursor-pointer";
+            });
+
+            if (supabaseClient) {
+                await supabaseClient.from("pengaturan").update({ bg_theme: themeKey }).eq("id", 1);
+            }
+        };
+
+        function applyBrandingToUI() {
+            document.getElementById("publicTitleText").textContent = currentJudul;
+            document.getElementById("cfgJudul").value = currentJudul;
+
+            const headerImg = document.getElementById("headerLogoImg");
+            const headerFallback = document.getElementById("headerLogoFallback");
+            const mainImg = document.getElementById("publicMainLogo");
+            const mainFallback = document.getElementById("publicDefaultLogo");
+            const cfgPreview = document.getElementById("cfgLogoPreview");
+            const cfgPlaceholder = document.getElementById("cfgLogoPlaceholder");
+
+            if (currentLogoBase64) {
+                headerImg.src = currentLogoBase64;
+                headerImg.classList.remove("hidden");
+                headerFallback.classList.add("hidden");
+
+                mainImg.src = currentLogoBase64;
+                mainImg.classList.remove("hidden");
+                mainFallback.classList.add("hidden");
+
+                cfgPreview.src = currentLogoBase64;
+                cfgPreview.classList.remove("hidden");
+                cfgPlaceholder.classList.add("hidden");
+            } else {
+                headerImg.classList.add("hidden");
+                headerFallback.classList.remove("hidden");
+
+                mainImg.classList.add("hidden");
+                mainFallback.classList.remove("hidden");
+
+                cfgPreview.classList.add("hidden");
+                cfgPlaceholder.classList.remove("hidden");
+            }
+        }
+
+        async function loadPengaturanFromSupabase() {
+            if (!supabaseClient) return;
+            const { data, error } = await supabaseClient
+                .from("pengaturan")
+                .select("judul, logo_data, bg_theme")
+                .eq("id", 1)
+                .single();
+
+            if (!error && data) {
+                currentJudul = data.judul || "PEMILIHAN KEPALA DESA KEDAWUNG 2027";
+                currentLogoBase64 = data.logo_data || "";
+                applyBrandingToUI();
+                if (data.bg_theme && BG_THEMES[data.bg_theme]) {
+                    window.setBackgroundTheme(data.bg_theme);
+                }
+            }
+        }
+
+        async function loadPemilihFromSupabase() {
+            if (!ensureSupabaseReady()) return;
+            const { data, error } = await supabaseClient
+                .from("pemilihs")
+                .select("id, nama, kk, nik, tgl_lahir, jk, alamat, created_at")
+                .order("created_at", { ascending: false });
+
+            if (error) {
+                window.showToast("Gagal Memuat DPS", error.message, "error");
+                return;
+            }
+            dataPemilih = data || [];
+            updateStats();
+        }
+
+        function updateStats() {
+            const total = dataPemilih.length;
+            const laki = dataPemilih.filter(p => p.jk === "L").length;
+            const perm = dataPemilih.filter(p => p.jk === "P").length;
+            document.getElementById("statTotalPemilih").textContent = total.toLocaleString("id-ID");
+            document.getElementById("statGender").textContent = `${laki.toLocaleString("id-ID")} L / ${perm.toLocaleString("id-ID")} P`;
+        }
+
+        function normalizeText(str) {
+            return String(str || "")
+                .toLowerCase()
+                .replace(/[^a-z0-9\s/]/g, " ")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        function formatBirthDateToDDMMYYYY(val) {
+            if (!val) return "";
+            const str = String(val).trim();
+            if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) return str;
+            const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+            if (isoMatch) {
+                const dd = isoMatch[3].padStart(2, "0");
+                const mm = isoMatch[2].padStart(2, "0");
+                const yyyy = isoMatch[1];
+                return `${dd}/${mm}/${yyyy}`;
+            }
+            const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+            if (dmyMatch) {
+                return `${dmyMatch[1].padStart(2, "0")}/${dmyMatch[2].padStart(2, "0")}/${dmyMatch[3]}`;
+            }
+            return str;
+        }
+
+        function maskDigits(val) {
+            const s = String(val || "").trim();
+            if (!s) return "-";
+            if (s.length <= 6) return s;
+            return s.slice(0, 4) + "******" + s.slice(-4);
+        }
+
+        window.openSearchResultModal = function() {
+            const m = document.getElementById("searchResultModal");
+            m.classList.remove("hidden");
+            m.classList.add("flex");
+        };
+
+        window.closeSearchResultModal = function() {
+            const m = document.getElementById("searchResultModal");
+            m.classList.add("hidden");
+            m.classList.remove("flex");
+        };
+
+        // Pencarian Publik Langsung ke Supabase
+        window.handlePublicSearch = async function(e) {
+            e.preventDefault();
+            if (!ensureSupabaseReady()) return;
+
+            const namaInput = document.getElementById("searchNama").value.trim();
+            const dd = document.getElementById("searchDay").value;
+            const mm = document.getElementById("searchMonth").value;
+            const yyyy = document.getElementById("searchYear").value;
+
+            let filterTgl = "";
+            if (dd && mm && yyyy) {
+                filterTgl = `${dd}/${mm}/${yyyy}`;
+            }
+
+            const btn = document.getElementById("searchSubmitBtn");
+            const originalText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = "Memeriksa Data...";
+
+            try {
+                let query = supabaseClient
+                    .from("pemilihs")
+                    .select("id, nama, kk, nik, tgl_lahir, jk, alamat")
+                    .ilike("nama", `%${namaInput}%`)
+                    .limit(20);
+
+                if (filterTgl) {
+                    query = query.eq("tgl_lahir", filterTgl);
+                }
+
+                const { data, error } = await query;
+                if (error) throw error;
+
+                const normQuery = normalizeText(namaInput);
+                const matches = (data || []).filter(item => {
+                    const normItem = normalizeText(item.nama);
+                    return normItem.includes(normQuery);
+                });
+
+                const container = document.getElementById("searchResultContent");
+                if (matches.length > 0) {
+                    container.innerHTML = matches.map(person => `
+                        <div class="rounded-2xl p-4 bg-emerald-950/55 border border-emerald-400/45 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/25 text-emerald-200 border border-emerald-400/40">
+                                    TERDAFTAR DI DPS
+                                </span>
+                                <span class="text-xs text-stone-300">${person.jk === "L" ? "Laki-laki" : (person.jk === "P" ? "Perempuan" : "-")}</span>
+                            </div>
+                            <p class="text-lg font-bold text-white">${person.nama}</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs sm:text-sm text-stone-200 pt-1">
+                                <p><span class="text-stone-400">NIK:</span> ${maskDigits(person.nik)}</p>
+                                <p><span class="text-stone-400">No. KK:</span> ${maskDigits(person.kk)}</p>
+                                <p><span class="text-stone-400">Tgl Lahir:</span> ${formatBirthDateToDDMMYYYY(person.tgl_lahir) || "-"}</p>
+                            </div>
+                            <p class="text-xs sm:text-sm text-amber-200 pt-1">
+                                <span class="text-stone-400">Alamat:</span> ${person.alamat || "-"}
+                            </p>
+                        </div>
+                    `).join("");
+                } else {
+                    container.innerHTML = `
+                        <div class="rounded-2xl p-5 bg-rose-950/55 border border-rose-400/45 text-center space-y-2">
+                            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-rose-500/25 text-rose-200 border border-rose-400/40">
+                                TIDAK TERDAFTAR DI DPS
+                            </span>
+                            <p class="text-sm sm:text-base font-semibold text-white pt-1">
+                                Data atas nama "${namaInput}" belum ditemukan.
+                            </p>
+                            <p class="text-xs sm:text-sm text-stone-300">
+                                Periksa kembali ejaan nama sesuai KTP/KK atau hubungi Panitia PILKADES Desa Kedawung untuk pendataan lanjutan.
+                            </p>
+                        </div>
+                    `;
+                }
+
+                window.openSearchResultModal();
+            } catch (err) {
+                window.showToast("Kesalahan Pencarian", err.message || "Gagal memeriksa data ke Supabase.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = originalText;
+            }
+        };
+
+        // Tabel Admin & Paginasi
+        window.filterAdminPemilihTable = function() {
+            const q = normalizeText(document.getElementById("adminTableSearch").value);
+            if (!q) {
+                filteredPemilih = [...dataPemilih];
+            } else {
+                filteredPemilih = dataPemilih.filter(p => {
+                    const hay = normalizeText(`${p.nama} ${p.kk} ${p.nik} ${p.tgl_lahir} ${p.alamat}`);
+                    return hay.includes(q);
+                });
+            }
+            currentPage = 1;
+            renderAdminPemilihTable();
+        };
+
+        window.changeEntriesPerPage = function(val) {
+            entriesPerPage = parseInt(val, 10) || 10;
+            currentPage = 1;
+            renderAdminPemilihTable();
+        };
+
+        window.goToPage = function(page) {
+            currentPage = page;
+            renderAdminPemilihTable();
+        };
+
+        window.renderAdminPemilihTable = function() {
+            const searchInput = document.getElementById("adminTableSearch");
+            if (!searchInput || !searchInput.value.trim()) {
+                filteredPemilih = [...dataPemilih];
+            }
+
+            const totalItems = filteredPemilih.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / entriesPerPage));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIdx = (currentPage - 1) * entriesPerPage;
+            const endIdx = Math.min(startIdx + entriesPerPage, totalItems);
+            const pageItems = filteredPemilih.slice(startIdx, endIdx);
+
+            const tbody = document.getElementById("adminPemilihTableBody");
+            if (pageItems.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="py-8 text-center text-stone-400">
+                            Belum ada data pemilih. Silakan tambah manual atau import dari file Excel.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                tbody.innerHTML = pageItems.map((p, idx) => `
+                    <tr class="hover:bg-white/5 transition">
+                        <td class="py-3 px-3 text-stone-400">${startIdx + idx + 1}</td>
+                        <td class="py-3 px-3 font-semibold text-white">${p.nama || "-"}</td>
+                        <td class="py-3 px-3 font-mono text-xs">${p.kk || "-"}</td>
+                        <td class="py-3 px-3 font-mono text-xs">${p.nik || "-"}</td>
+                        <td class="py-3 px-3">${formatBirthDateToDDMMYYYY(p.tgl_lahir) || "-"}</td>
+                        <td class="py-3 px-3">${p.jk || "-"}</td>
+                        <td class="py-3 px-3 text-xs sm:text-sm">${p.alamat || "-"}</td>
+                        <td class="py-3 px-3 text-right whitespace-nowrap space-x-1.5">
+                            <button type="button" onclick="editPemilih('${p.id}')"
+                                    class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 text-xs font-semibold cursor-pointer">
+                                Edit
+                            </button>
+                            <button type="button" onclick="deletePemilih('${p.id}')"
+                                    class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 text-xs font-semibold cursor-pointer">
+                                Hapus
+                            </button>
+                        </td>
+                    </tr>
+                `).join("");
+            }
+
+            document.getElementById("paginationInfo").textContent = totalItems === 0
+                ? "Menampilkan 0 data"
+                : `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalItems} data`;
+
+            const controls = document.getElementById("paginationControls");
+            if (totalItems <= entriesPerPage) {
+                controls.innerHTML = "";
+                return;
+            }
+
+            let html = "";
+            if (currentPage > 1) {
+                html += `<button type="button" onclick="goToPage(${currentPage - 1})" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs cursor-pointer">Prev</button>`;
+            }
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === currentPage) {
+                    html += `<button type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 text-stone-950 font-bold text-xs">${i}</button>`;
+                } else if (i === 1 || i === totalPages || Math.abs(i - currentPage) <= 1) {
+                    html += `<button type="button" onclick="goToPage(${i})" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs cursor-pointer">${i}</button>`;
+                }
+            }
+            if (currentPage < totalPages) {
+                html += `<button type="button" onclick="goToPage(${currentPage + 1})" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs cursor-pointer">Next</button>`;
+            }
+            controls.innerHTML = html;
+        };
+
+        // CRUD Pemilih di Supabase
+        window.openPemilihModal = function(id = null) {
+            const modal = document.getElementById("pemilihModal");
+            document.getElementById("pmhId").value = "";
+            document.getElementById("pmhNama").value = "";
+            document.getElementById("pmhKK").value = "";
+            document.getElementById("pmhNIK").value = "";
+            document.getElementById("pmhTglLahir").value = "";
+            document.getElementById("pmhJK").value = "L";
+            document.getElementById("pmhAlamat").value = "";
+
+            if (id) {
+                const found = dataPemilih.find(p => String(p.id) === String(id));
+                if (found) {
+                    document.getElementById("pemilihModalTitle").textContent = "Edit Data Pemilih";
+                    document.getElementById("pmhId").value = found.id;
+                    document.getElementById("pmhNama").value = found.nama || "";
+                    document.getElementById("pmhKK").value = found.kk || "";
+                    document.getElementById("pmhNIK").value = found.nik || "";
+                    document.getElementById("pmhTglLahir").value = formatBirthDateToDDMMYYYY(found.tgl_lahir) || "";
+                    document.getElementById("pmhJK").value = found.jk || "L";
+                    document.getElementById("pmhAlamat").value = found.alamat || "";
+                }
+            } else {
+                document.getElementById("pemilihModalTitle").textContent = "Tambah Data Pemilih";
+            }
+
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        };
+
+        window.closePemilihModal = function() {
+            const modal = document.getElementById("pemilihModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        };
+
+        window.savePemilihData = async function(e) {
+            e.preventDefault();
+            if (!ensureSupabaseReady()) return;
+
+            const id = document.getElementById("pmhId").value;
+            const payload = {
+                nama: document.getElementById("pmhNama").value.trim(),
+                kk: document.getElementById("pmhKK").value.trim() || null,
+                nik: document.getElementById("pmhNIK").value.trim() || null,
+                tgl_lahir: formatBirthDateToDDMMYYYY(document.getElementById("pmhTglLahir").value.trim()) || null,
+                jk: document.getElementById("pmhJK").value || null,
+                alamat: document.getElementById("pmhAlamat").value.trim() || null
+            };
+
+            const { error } = id
+                ? await supabaseClient.from("pemilihs").update(payload).eq("id", id)
+                : await supabaseClient.from("pemilihs").insert([payload]);
+
+            if (error) {
+                window.showToast("Gagal Menyimpan", error.message, "error");
+                return;
+            }
+
+            window.closePemilihModal();
+            await loadPemilihFromSupabase();
+            renderAdminPemilihTable();
+            window.showToast("Tersimpan ke Supabase", id ? "Data pemilih berhasil diperbarui." : "Data pemilih baru ditambahkan.");
+        };
+
+        window.editPemilih = function(id) {
+            window.openPemilihModal(id);
+        };
+
+        window.deletePemilih = async function(id) {
+            if (!ensureSupabaseReady()) return;
+            const target = dataPemilih.find(p => String(p.id) === String(id));
+            const label = target ? target.nama : "data ini";
+            if (!confirm(`Yakin ingin menghapus ${label}?`)) return;
+
+            const { error } = await supabaseClient.from("pemilihs").delete().eq("id", id);
+            if (error) {
+                window.showToast("Gagal Menghapus", error.message, "error");
+                return;
+            }
+
+            await loadPemilihFromSupabase();
+            renderAdminPemilihTable();
+            window.showToast("Data Terhapus", `${label} telah dihapus dari Supabase.`);
+        };
+
+        window.clearAllPemilihData = async function() {
+            if (!ensureSupabaseReady()) return;
+            if (!confirm("PERINGATAN: Seluruh data DPS di Supabase akan dihapus permanen. Lanjutkan?")) return;
+
+            const { error } = await supabaseClient.from("pemilihs").delete().not("id", "is", null);
+            if (error) {
+                window.showToast("Gagal Menghapus Semua Data", error.message, "error");
+                return;
+            }
+
+            dataPemilih = [];
+            filteredPemilih = [];
+            currentPage = 1;
+            updateStats();
+            renderAdminPemilihTable();
+            window.showToast("DPS Dikosongkan", "Seluruh data pemilih telah dihapus. Silakan unggah file Excel baru.");
+        };
+
+        // Import & Export Excel ke Supabase
+        function buildFullAddressFromRow(row) {
+            const direct = row["Alamat Lengkap"] || row["Alamat"] || row["alamat"] || "";
+            const rt = row["RT"] || row["rt"] || "";
+            const rw = row["RW"] || row["rw"] || "";
+            const dusun = row["Dusun"] || row["dusun"] || "";
+
+            let addr = String(direct).trim();
+            const rtrwParts = [];
+            if (rt && !addr.toLowerCase().includes("rt")) rtrwParts.push(`RT ${String(rt).trim()}`);
+            if (rw && !addr.toLowerCase().includes("rw")) rtrwParts.push(`RW ${String(rw).trim()}`);
+            if (dusun && !addr.toLowerCase().includes(String(dusun).toLowerCase())) rtrwParts.push(String(dusun).trim());
+
+            if (rtrwParts.length > 0) {
+                addr = addr ? `${rtrwParts.join(" / ")} ${addr}` : rtrwParts.join(" / ");
+            }
+            return addr || null;
+        }
+
+        window.handleExcelFileUpload = function(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            if (!ensureSupabaseReady()) {
+                event.target.value = "";
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: "array" });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+                    const mapped = rows
+                        .map(r => {
+                            const nama = String(r["Nama Pemilih"] || r["Nama"] || r["nama"] || "").trim();
+                            if (!nama) return null;
+                            const rawJk = String(r["Jenis Kelamin"] || r["JK"] || r["jk"] || "").trim().toUpperCase();
+                            const jk = (rawJk === "L" || rawJk === "LAKI-LAKI") ? "L" : ((rawJk === "P" || rawJk === "PEREMPUAN") ? "P" : null);
+                            return {
+                                nama,
+                                kk: String(r["No KK"] || r["KK"] || r["kk"] || "").trim() || null,
+                                nik: String(r["NIK"] || r["nik"] || "").trim() || null,
+                                tgl_lahir: formatBirthDateToDDMMYYYY(r["Tanggal Lahir"] || r["Tgl Lahir"] || r["tgl_lahir"] || "") || null,
+                                jk,
+                                alamat: buildFullAddressFromRow(r)
+                            };
+                        })
+                        .filter(Boolean);
+
+                    if (mapped.length === 0) {
+                        window.showToast("File Kosong", "Tidak ditemukan baris dengan kolom Nama Pemilih.", "error");
+                        return;
+                    }
+
+                    const chunkSize = 300;
+                    for (let i = 0; i < mapped.length; i += chunkSize) {
+                        const chunk = mapped.slice(i, i + chunkSize);
+                        const { error } = await supabaseClient.from("pemilihs").insert(chunk);
+                        if (error) throw error;
+                    }
+
+                    await loadPemilihFromSupabase();
+                    renderAdminPemilihTable();
+                    window.switchAdminTab("dps");
+                    window.showToast("Import Excel Berhasil", `${mapped.length} data pemilih masuk ke Supabase.`);
+                } catch (err) {
+                    window.showToast("Gagal Import Excel", err.message || "Format file tidak valid.", "error");
+                } finally {
+                    event.target.value = "";
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        };
+
+        window.downloadSampleExcel = function() {
+            const sample = [
+                {
+                    "Nama Pemilih": "Contoh Pemilih Satu",
+                    "No KK": "3303120000000001",
+                    "NIK": "3303120101850001",
+                    "Tanggal Lahir": "01/01/1985",
+                    "Jenis Kelamin": "L",
+                    "Alamat Lengkap": "RT 01 / RW 01 Dusun Krajan, Desa Kedawung"
+                }
+            ];
+            const ws = XLSX.utils.json_to_sheet(sample);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Template_DPS");
+            XLSX.writeFile(wb, "Template_DPS_Pilkades_Kedawung_2027.xlsx");
+            window.showToast("Template Diunduh", "File contoh Excel berhasil diunduh.");
+        };
+
+        window.exportDPSToExcel = function() {
+            if (dataPemilih.length === 0) {
+                window.showToast("Data Kosong", "Belum ada data DPS untuk di-export.", "error");
+                return;
+            }
+            const rows = dataPemilih.map((p, idx) => ({
+                "No": idx + 1,
+                "Nama Pemilih": p.nama || "",
+                "No KK": p.kk || "",
+                "NIK": p.nik || "",
+                "Tanggal Lahir": formatBirthDateToDDMMYYYY(p.tgl_lahir) || "",
+                "Jenis Kelamin": p.jk || "",
+                "Alamat Lengkap": p.alamat || ""
+            }));
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "DPS_Kedawung_2027");
+            XLSX.writeFile(wb, "DPS_Pilkades_Kedawung_2027.xlsx");
+            window.showToast("Export Berhasil", `${rows.length} baris DPS diunduh ke Excel.`);
+        };
+
+        // Upload Logo & Simpan Pengaturan ke Supabase
+        window.handleLogoUpload = function(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                currentLogoBase64 = e.target.result;
+                applyBrandingToUI();
+                window.showToast("Logo Dimuat", "Klik 'Simpan Pengaturan' untuk menyimpan ke Supabase.");
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.removeCustomLogo = function() {
+            currentLogoBase64 = "";
+            document.getElementById("logoFileInput").value = "";
+            applyBrandingToUI();
+            window.showToast("Logo Dihapus", "Klik 'Simpan Pengaturan' untuk menerapkan perubahan.");
+        };
+
+        window.savePengaturan = async function(e) {
+            e.preventDefault();
+            if (!ensureSupabaseReady()) return;
+
+            const judulBaru = document.getElementById("cfgJudul").value.trim() || "PEMILIHAN KEPALA DESA KEDAWUNG 2027";
+            const { error } = await supabaseClient
+                .from("pengaturan")
+                .upsert({
+                    id: 1,
+                    judul: judulBaru,
+                    logo_data: currentLogoBase64 || null,
+                    updated_at: new Date().toISOString()
+                });
+
+            if (error) {
+                window.showToast("Gagal Menyimpan Pengaturan", error.message, "error");
+                return;
+            }
+
+            currentJudul = judulBaru;
+            applyBrandingToUI();
+            window.showToast("Pengaturan Tersimpan", "Judul & logo berhasil diperbarui di Supabase.");
+        };
+
+        // Inisialisasi Dropdown Tanggal (dd / mm / yyyy) & Data Awal
+        (function initApp() {
+            const daySel = document.getElementById("searchDay");
+            const monthSel = document.getElementById("searchMonth");
+            const yearSel = document.getElementById("searchYear");
+
+            for (let d = 1; d <= 31; d++) {
+                const dd = String(d).padStart(2, "0");
+                daySel.innerHTML += `<option value="${dd}">${dd}</option>`;
+            }
+            for (let m = 1; m <= 12; m++) {
+                const mm = String(m).padStart(2, "0");
+                monthSel.innerHTML += `<option value="${mm}">${mm}</option>`;
+            }
+            const currentYear = new Date().getFullYear();
+            for (let y = currentYear - 17; y >= 1930; y--) {
+                yearSel.innerHTML += `<option value="${y}">${y}</option>`;
+            }
+
+            const savedBg = localStorage.getItem("pilkades_bg_theme") || "bromo";
+            window.setBackgroundTheme(savedBg);
+            applyBrandingToUI();
+            loadPengaturanFromSupabase();
+        })();
+    </script>
+</body>
+</html>
